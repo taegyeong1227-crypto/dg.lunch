@@ -3,6 +3,7 @@ st.title("홍태경")
 st.write("안녕하세요")
 
 
+
 import streamlit as st
 
 # =====================================
@@ -22,7 +23,7 @@ st.subheader("12월 3일 (목) 점심 메뉴 🍚")
 
 st.write(
     "오늘의 급식 메뉴를 확인하고 "
-    "맛있는 메뉴에 하트를 눌러 주세요!"
+    "좋아요와 싫어요를 눌러 주세요!"
 )
 
 st.divider()
@@ -62,88 +63,173 @@ menus = [
 ]
 
 # =====================================
-# 4. 메뉴별 하트 수 초기화
+# 4. 좋아요와 싫어요 데이터 초기화
 # =====================================
-if "hearts" not in st.session_state:
-    st.session_state.hearts = {
+if "likes" not in st.session_state:
+    st.session_state.likes = {
+        menu["name"]: 0 for menu in menus
+    }
+
+if "dislikes" not in st.session_state:
+    st.session_state.dislikes = {
         menu["name"]: 0 for menu in menus
     }
 
 # =====================================
-# 5. 오늘의 급식 메뉴 표시
+# 5. 메뉴 순서 정렬
+# =====================================
+# 좋아요가 많을수록 위로 올라가고,
+# 싫어요가 많을수록 아래로 내려갑니다.
+# 좋아요와 싫어요가 같으면 원래 순서를 유지합니다.
+
+sorted_menus = sorted(
+    enumerate(menus),
+    key=lambda item: (
+        st.session_state.dislikes[item[1]["name"]],
+        -st.session_state.likes[item[1]["name"]],
+        item[0]
+    )
+)
+
+# =====================================
+# 6. 오늘의 급식 메뉴 표시
 # =====================================
 st.markdown("### 🍽️ 오늘의 급식")
 
-for i, menu in enumerate(menus):
+for original_index, menu in sorted_menus:
 
-    # 메뉴 사진, 메뉴 이름, 하트 버튼을 배치할 공간
-    col1, col2, col3 = st.columns([1, 3, 1])
+    name = menu["name"]
+
+    # 메뉴 사진, 이름, 버튼 공간 만들기
+    col1, col2, col3, col4 = st.columns(
+        [1.2, 2.8, 1.5, 1.5]
+    )
 
     # 왼쪽: 메뉴 사진
     with col1:
         st.image(
             menu["image"],
-            width=85
+            width=75
         )
 
     # 가운데: 메뉴 이름
     with col2:
         st.write("")
-        st.markdown(f"**{menu['name']}**")
+        st.markdown(f"**{name}**")
 
-    # 오른쪽: 하트 버튼
+    # 좋아요 버튼
     with col3:
         if st.button(
-            f"❤️ {st.session_state.hearts[menu['name']]}",
-            key=f"heart_{i}",
+            f"❤️ {st.session_state.likes[name]}",
+            key=f"like_{original_index}",
             use_container_width=True
         ):
-            # 버튼을 누르면 해당 메뉴의 하트 수 1 증가
-            st.session_state.hearts[menu["name"]] += 1
+            st.session_state.likes[name] += 1
+            st.rerun()
+
+    # 싫어요 버튼
+    with col4:
+        if st.button(
+            f"😣 {st.session_state.dislikes[name]}",
+            key=f"dislike_{original_index}",
+            use_container_width=True
+        ):
+            st.session_state.dislikes[name] += 1
             st.rerun()
 
     st.divider()
 
 # =====================================
-# 6. 전체 하트 수 표시
+# 7. 전체 좋아요와 싫어요 통계
 # =====================================
-total_hearts = sum(st.session_state.hearts.values())
+total_likes = sum(st.session_state.likes.values())
+total_dislikes = sum(st.session_state.dislikes.values())
 
-st.markdown("### 💕 급식 인기 현황")
+st.markdown("### 📊 급식 투표 통계")
 
-st.metric(
-    "모든 메뉴가 받은 하트 수",
-    f"❤️ {total_hearts}"
-)
+col1, col2 = st.columns(2)
+
+with col1:
+    st.metric(
+        "❤️ 전체 좋아요",
+        total_likes
+    )
+
+with col2:
+    st.metric(
+        "😣 전체 싫어요",
+        total_dislikes
+    )
+
+st.divider()
 
 # =====================================
-# 7. 가장 인기 있는 메뉴 표시
+# 8. 가장 좋아하는 메뉴
 # =====================================
-max_hearts = max(st.session_state.hearts.values())
+st.markdown("### 🏆 가장 좋아하는 메뉴")
 
-if max_hearts > 0:
+max_likes = max(st.session_state.likes.values())
 
-    # 가장 많은 하트를 받은 메뉴 찾기
-    popular_menus = [
+if max_likes > 0:
+
+    favorite_menus = [
         menu["name"]
         for menu in menus
-        if st.session_state.hearts[menu["name"]] == max_hearts
+        if st.session_state.likes[menu["name"]] == max_likes
     ]
 
-    st.success(
-        f"🏆 현재 인기 메뉴: {', '.join(popular_menus)} "
-        f"({max_hearts} 하트)"
-    )
+    for name in favorite_menus:
+        st.success(
+            f"❤️ {name} - 좋아요 {max_likes}개"
+        )
 
 else:
-    st.info(
-        "아직 하트를 받은 메뉴가 없어요. "
-        "마음에 드는 메뉴에 하트를 눌러 보세요! 💗"
+    st.info("아직 좋아요를 받은 메뉴가 없어요!")
+
+# =====================================
+# 9. 가장 싫어하는 메뉴
+# =====================================
+st.markdown("### 😣 가장 싫어하는 메뉴")
+
+max_dislikes = max(st.session_state.dislikes.values())
+
+if max_dislikes > 0:
+
+    disliked_menus = [
+        menu["name"]
+        for menu in menus
+        if st.session_state.dislikes[menu["name"]] == max_dislikes
+    ]
+
+    for name in disliked_menus:
+        st.warning(
+            f"😣 {name} - 싫어요 {max_dislikes}개"
+        )
+
+else:
+    st.info("아직 싫어요를 받은 메뉴가 없어요!")
+
+st.divider()
+
+# =====================================
+# 10. 전체 메뉴별 투표 현황
+# =====================================
+st.markdown("### 📋 메뉴별 투표 결과")
+
+for menu in menus:
+    name = menu["name"]
+
+    st.write(
+        f"**{name}**  "
+        f"❤️ {st.session_state.likes[name]}  "
+        f"😣 {st.session_state.dislikes[name]}"
     )
 
 # =====================================
-# 8. 하단 문구
+# 11. 하단 문구
 # =====================================
 st.divider()
 
-st.caption("💗 두근두근 급식실 | 오늘도 맛있는 점심!")
+st.caption(
+    "💗 두근두근 급식실 | 여러분의 투표로 만드는 맛있는 급식!"
+)
