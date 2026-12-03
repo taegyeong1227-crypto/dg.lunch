@@ -20,11 +20,7 @@ st.set_page_config(
 st.title("👑 급식 투표함")
 st.subheader("12월 3일 (목) 점심 메뉴 🍚")
 
-st.write(
-    "오늘의 급식 메뉴를 확인하고 "
-    "마음에 드는 메뉴에 투표해 주세요! 💗"
-)
-
+st.write("오늘의 급식 메뉴를 확인하고 마음껏 투표해 주세요! 💗")
 st.divider()
 
 # =====================================
@@ -62,7 +58,7 @@ menus = [
 ]
 
 # =====================================
-# 4. 투표 데이터 초기화
+# 4. 좋아요와 싫어요 초기화
 # =====================================
 if "likes" not in st.session_state:
     st.session_state.likes = {
@@ -74,16 +70,78 @@ if "dislikes" not in st.session_state:
         menu["name"]: 0 for menu in menus
     }
 
-# 버튼을 눌렀을 때 보여 줄 효과
+# 버튼 효과 저장
 if "effect" not in st.session_state:
     st.session_state.effect = None
 
 # =====================================
-# 5. 좋아요 1위 메뉴 찾기
+# 5. 버튼을 눌렀을 때 큰 이모티콘 표시
+# =====================================
+if st.session_state.effect == "like":
+    st.markdown(
+        """
+        <div style="
+            text-align: center;
+            padding: 20px;
+            background-color: #fff0f5;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        ">
+            <div style="
+                font-size: 100px;
+                animation: heartPop 0.6s ease-in-out;
+            ">❤️</div>
+            <h3 style="color: #ff4081;">
+                맛있겠다! 좋아요!
+            </h3>
+        </div>
+
+        <style>
+        @keyframes heartPop {
+            0% { transform: scale(0.2); }
+            60% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
+elif st.session_state.effect == "dislike":
+    st.markdown(
+        """
+        <div style="
+            text-align: center;
+            padding: 20px;
+            background-color: #eeeeee;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        ">
+            <div style="
+                font-size: 100px;
+                animation: facePop 0.6s ease-in-out;
+            ">😣</div>
+            <h3 style="color: #555555;">
+                으악! 이 메뉴는 조금 아쉬워요!
+            </h3>
+        </div>
+
+        <style>
+        @keyframes facePop {
+            0% { transform: scale(0.2); }
+            60% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
+# =====================================
+# 6. 좋아요 1위 메뉴 찾기
 # =====================================
 max_likes = max(st.session_state.likes.values())
 
-# 좋아요를 1개 이상 받은 메뉴 중 1위 찾기
 if max_likes > 0:
     first_menus = [
         menu["name"]
@@ -94,10 +152,8 @@ else:
     first_menus = []
 
 # =====================================
-# 6. 메뉴 정렬
+# 7. 메뉴 정렬
 # =====================================
-# 싫어요가 적은 메뉴가 위로,
-# 좋아요가 많은 메뉴가 위로 오도록 정렬합니다.
 sorted_menus = sorted(
     enumerate(menus),
     key=lambda item: (
@@ -108,18 +164,7 @@ sorted_menus = sorted(
 )
 
 # =====================================
-# 7. 버튼 효과 표시
-# =====================================
-if st.session_state.effect == "like":
-    st.balloons()
-    st.success("🎉 좋아요 감사합니다! 맛있는 급식 메뉴예요!")
-
-elif st.session_state.effect == "dislike":
-    st.snow()
-    st.warning("😢 아쉬워요! 다음에는 더 맛있는 메뉴가 나오길!")
-
-# =====================================
-# 8. 급식 메뉴 표시
+# 8. 오늘의 급식 메뉴
 # =====================================
 st.markdown("### 🍽️ 오늘의 급식")
 
@@ -139,10 +184,7 @@ for original_index, menu in sorted_menus:
 
     # 메뉴 사진
     with col1:
-        st.image(
-            menu["image"],
-            width=75
-        )
+        st.image(menu["image"], width=75)
 
     # 메뉴 이름
     with col2:
@@ -192,20 +234,18 @@ with col2:
 st.divider()
 
 # =====================================
-# 10. 좋아하는 메뉴 통계
+# 10. 가장 좋아하는 메뉴
 # =====================================
 st.markdown("### 🏆 가장 좋아하는 메뉴")
 
 if max_likes > 0:
     for name in first_menus:
-        st.success(
-            f"👑 {name} - 좋아요 {max_likes}개"
-        )
+        st.success(f"👑 {name} - 좋아요 {max_likes}개")
 else:
     st.info("아직 좋아요를 받은 메뉴가 없어요!")
 
 # =====================================
-# 11. 싫어하는 메뉴 통계
+# 11. 가장 싫어하는 메뉴
 # =====================================
 st.markdown("### 😢 가장 싫어하는 메뉴")
 
@@ -247,10 +287,11 @@ for menu in menus:
 st.divider()
 
 st.markdown(
-    "<div style='text-align:center;'>"
-    "<h3>💗 오늘의 급식, 여러분의 선택은?</h3>"
-    "<p>맛있는 급식을 함께 만들어 가요! 👑</p>"
-    "</div>",
+    """
+    <div style="text-align:center;">
+        <h3>💗 오늘의 급식, 여러분의 선택은?</h3>
+        <p>맛있는 급식을 함께 만들어 가요! 👑</p>
+    </div>
+    """,
     unsafe_allow_html=True
 )
-
