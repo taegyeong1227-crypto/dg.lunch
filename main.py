@@ -3,11 +3,12 @@ st.title("홍태경의 첫 웹앱")
 st.write("안녕하세요")
 
 
+
 import streamlit as st
 import streamlit.components.v1 as components
 
 # =====================================
-# 1. 페이지 기본 설정
+# 1. 페이지 설정
 # =====================================
 st.set_page_config(
     page_title="급식 투표함",
@@ -20,12 +21,12 @@ st.set_page_config(
 # =====================================
 st.title("👑 급식 투표함")
 st.subheader("12월 3일 (목) 점심 메뉴 🍚")
-
 st.write("오늘의 급식 메뉴를 확인하고 마음껏 투표해 주세요! 💗")
+
 st.divider()
 
 # =====================================
-# 3. 메뉴와 사진 주소
+# 3. 메뉴와 사진
 # =====================================
 menus = [
     {
@@ -75,110 +76,92 @@ if "effect" not in st.session_state:
     st.session_state.effect = None
 
 # =====================================
-# 5. 화면 전체 이모티콘 효과
+# 5. 전체 화면 효과 표시
 # =====================================
 if st.session_state.effect is not None:
 
-    # 좋아요와 싫어요에 따라 이모티콘과 배경색 설정
     if st.session_state.effect == "like":
         emoji = "❤️"
         message = "최고예요!"
-        background = "rgba(255, 45, 100, 0.96)"
-
+        bg_color = "rgba(255, 45, 110, 0.97)"
     else:
         emoji = "😣"
         message = "으악! 별로예요!"
-        background = "rgba(45, 45, 55, 0.96)"
+        bg_color = "rgba(35, 35, 45, 0.97)"
 
-    # 화면 전체를 덮는 애니메이션
-    components.html(
+    # 화면 전체를 덮는 HTML 효과
+    st.markdown(
         f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
         <style>
-            * {{
-                box-sizing: border-box;
-            }}
+        #vote-effect-overlay {{
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: {bg_color};
+            z-index: 999999999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: overlayFade 1.8s ease forwards;
+            pointer-events: none;
+        }}
 
-            html, body {{
-                margin: 0;
-                padding: 0;
-                overflow: hidden;
-                background: transparent;
-            }}
+        #vote-effect-overlay .vote-emoji {{
+            font-size: min(65vw, 65vh);
+            line-height: 1;
+            animation: emojiGrow 1.8s ease forwards;
+        }}
 
-            .overlay {{
-                position: fixed;
-                inset: 0;
-                width: 100vw;
-                height: 100vh;
-                background: {background};
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-                z-index: 999999;
-                animation: fadeEffect 1.8s ease-in-out forwards;
-            }}
+        #vote-effect-overlay .vote-message {{
+            color: white;
+            font-size: clamp(30px, 7vw, 65px);
+            font-weight: 900;
+            margin-top: 20px;
+            text-align: center;
+        }}
 
-            .emoji {{
-                font-size: min(65vw, 65vh);
-                line-height: 1;
-                animation: growEffect 1.8s ease-in-out forwards;
+        @keyframes emojiGrow {{
+            0% {{
+                transform: scale(0.05) rotate(-20deg);
             }}
+            35% {{
+                transform: scale(1.15) rotate(10deg);
+            }}
+            60% {{
+                transform: scale(1);
+            }}
+            100% {{
+                transform: scale(1);
+            }}
+        }}
 
-            .message {{
-                color: white;
-                font-size: clamp(28px, 6vw, 55px);
-                font-weight: 900;
-                margin-top: 25px;
-                text-align: center;
-            }}
-
-            @keyframes growEffect {{
-                0% {{
-                    transform: scale(0.05);
-                }}
-                35% {{
-                    transform: scale(1.15);
-                }}
-                60% {{
-                    transform: scale(1);
-                }}
-                100% {{
-                    transform: scale(1);
-                }}
-            }}
-
-            @keyframes fadeEffect {{
-                0% {{
-                    opacity: 0;
-                }}
-                15% {{
-                    opacity: 1;
-                }}
-                65% {{
-                    opacity: 1;
-                }}
-                100% {{
-                    opacity: 0;
-                    visibility: hidden;
-                }}
-            }}
+        @keyframes overlayFade {{
+            0% {{ opacity: 0; }}
+            15% {{ opacity: 1; }}
+            65% {{ opacity: 1; }}
+            100% {{ opacity: 0; }}
+        }}
         </style>
-        </head>
 
-        <body>
-            <div class="overlay">
-                <div class="emoji">{emoji}</div>
-                <div class="message">{message}</div>
-            </div>
-        </body>
-        </html>
+        <div id="vote-effect-overlay">
+            <div class="vote-emoji">{emoji}</div>
+            <div class="vote-message">{message}</div>
+        </div>
+
+        <script>
+        setTimeout(function() {{
+            const overlay = document.getElementById(
+                "vote-effect-overlay"
+            );
+            if (overlay) {{
+                overlay.remove();
+            }}
+        }}, 1900);
+        </script>
         """,
-        height=0,
-        scrolling=False
+        unsafe_allow_html=True
     )
 
 # =====================================
@@ -208,7 +191,7 @@ sorted_menus = sorted(
 )
 
 # =====================================
-# 8. 오늘의 급식 메뉴
+# 8. 메뉴 표시
 # =====================================
 st.markdown("### 🍽️ 오늘의 급식")
 
@@ -216,7 +199,6 @@ for original_index, menu in sorted_menus:
 
     name = menu["name"]
 
-    # 좋아요 1위 메뉴에 왕관 표시
     if name in first_menus:
         display_name = f"👑 {name}"
     else:
@@ -226,11 +208,9 @@ for original_index, menu in sorted_menus:
         [1.2, 2.8, 1.5, 1.5]
     )
 
-    # 메뉴 사진
     with col1:
         st.image(menu["image"], width=75)
 
-    # 메뉴 이름
     with col2:
         st.write("")
         st.markdown(f"**{display_name}**")
@@ -278,20 +258,18 @@ with col2:
 st.divider()
 
 # =====================================
-# 10. 가장 좋아하는 메뉴
+# 10. 좋아하는 메뉴
 # =====================================
 st.markdown("### 🏆 가장 좋아하는 메뉴")
 
 if max_likes > 0:
     for name in first_menus:
-        st.success(
-            f"👑 {name} - 좋아요 {max_likes}개"
-        )
+        st.success(f"👑 {name} - 좋아요 {max_likes}개")
 else:
     st.info("아직 좋아요를 받은 메뉴가 없어요!")
 
 # =====================================
-# 11. 가장 싫어하는 메뉴
+# 11. 싫어하는 메뉴
 # =====================================
 st.markdown("### 😢 가장 싫어하는 메뉴")
 
